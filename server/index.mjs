@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { actionQuestion, buildQuizPrompt, parseQuiz } from './answer-actions.mjs';
+import { appendWorkspaceEntry, focusContext, taskSummary } from './bot-workspace.mjs';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -212,6 +213,10 @@ function joinNoteLines(prev, addition) {
   if (!cleanAdd || cleanPrev.includes(cleanAdd)) return cleanPrev;
   const sep = /[。！？!?]$/.test(cleanPrev) ? ' ' : '；';
   return `${cleanPrev}${sep}${cleanAdd}`;
+}
+
+function noteChanged(step, body) {
+  return typeof body.note === 'string' && typeof body.baseNote === 'string' && body.baseNote !== (step.note || '');
 }
 
 function pushQuestEvent(quest, evt) {
@@ -912,11 +917,12 @@ async function handleApi(req, res, url) {
 
   const editStepMatch = path.match(/^\/api\/mainlines\/([^/]+)\/steps\/([^/]+)$/);
   if (method === 'PATCH' && editStepMatch) {
+    const body = await readJsonBody(req);
     const ml = state.mainlines.find((m) => m.id === decodeURIComponent(editStepMatch[1]));
     if (!ml) return sendJson(res, 404, { error: '主线不存在' });
     const step = ml.steps.find((s) => s.id === decodeURIComponent(editStepMatch[2]));
     if (!step) return sendJson(res, 404, { error: '步骤不存在' });
-    const body = await readJsonBody(req);
+    if (noteChanged(step, body)) return sendJson(res, 409, { error: '笔记已更新，请检查后再保存' });
     if (typeof body.title === 'string' && body.title.trim()) step.title = body.title.trim().slice(0, 60);
     if (typeof body.description === 'string') step.description = body.description.trim().slice(0, 240);
     if (typeof body.note === 'string') step.note = body.note;
@@ -950,6 +956,7 @@ async function handleApi(req, res, url) {
     const step = ml.steps.find((s) => s.id === stepId);
     if (!step) return sendJson(res, 404, { error: '步骤不存在' });
 
+    if (noteChanged(step, body)) return sendJson(res, 409, { error: '笔记已更新，请检查后再保存' });
     const wasDone = step.done;
     if (wasDone) step.rewarded = true;
     if (ml.completedAt) ml.rewarded = true;
@@ -1901,13 +1908,24 @@ async function handleApi(req, res, url) {
   }
 
   if (method === 'GET' && path === '/api/bot/context') {
+    if (url.searchParams.get('view') === 'focus') {
+      return sendJson(res, 200, focusContext(state));
+    }
     const agents = await refreshAgents();
     return sendJson(res, 200, buildExternalContext(state, agents));
   }
 
+  if (method === 'POST' && (path === '/api/bot/ideas' || path === '/api/bot/notes')) {
+    const body = await readJsonBody(req);
+    const { status, data } = appendWorkspaceEntry(state, path.split('/').at(-1), body, { saveState, broadcast });
+    return sendJson(res, status, data);
+  }
+
   if (method === 'GET' && path === '/api/bot/tasks') {
     const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 15));
-    return sendJson(res, 200, { tasks: state.quests.slice(0, limit) });
+    const planId = url.searchParams.get('mainlineId');
+    const tasks = (planId ? state.quests.filter(q => q.mainlineId === planId) : state.quests).slice(0, limit);
+    return sendJson(res, 200, { tasks: url.searchParams.get('view') === 'summary' ? tasks.map(taskSummary) : tasks });
   }
 
   const botTaskMatch = path.match(/^\/api\/bot\/tasks\/([^/]+)$/);

@@ -8,7 +8,7 @@
 把临时想到的问题留在当前步骤。<br>
 让 AI 在后台查证，再把你的理解写回笔记。
 
-[**快速开始**](#快速开始) · [图解示例](#使用示例) · [功能导航](#功能详解) · [接入 Agent](#接入-agent)
+[**快速开始**](#快速开始) · [图解示例](#使用示例) · [功能导航](#功能详解) · [MCP 插件](#mcp-插件) · [接入 Agent](#接入-agent)
 
 <img src="docs/quietsea-daylight.png" width="100%" alt="浅海晨光主题下的完整工作区，展示 Transformer 学习主线、问题分流、专注计时和四步学习路径">
 
@@ -230,6 +230,24 @@ PDF 解析和渲染可用 PyMuPDF 或 Poppler（`pdfinfo`、`pdftotext`、`pdfto
 
 ---
 
+<a id="mcp-插件"></a>
+
+## 🔌 在其他客户端使用 QuietSea
+
+在 **Codex、DeepSeek Harness、AGY、OMP 或 Pi** 中，可以直接说「查看 QuietSea 当前步骤，读一下最近的探索报告」。确认主线后，再说「把这条结论追加到步骤笔记，把剩下的问题暂存起来」。
+
+1. 启动新版 QuietSea 桌面端，或在项目根目录运行 `node server/index.mjs`。仅使用 MCP 时无需构建前端。旧版服务如果只能查询，需升级并重启才能写入。
+2. 在项目根目录运行 `pnpm run mcp:config`，也可以直接运行 `node mcp/configure.mjs`。生成器只在 `release/mcp/` 写出配置片段，不会改动客户端设置。
+3. 按[五个客户端的配置说明](mcp/README.md#连接工作区)合并对应片段，重载客户端后再试上面的对话。插件默认连接 `127.0.0.1:4310`，端口需与运行中的工作区一致。
+
+| 用途 | MCP 工具 |
+| --- | --- |
+| 查看当前主线、步骤、笔记和暂存想法摘要 | `get_context` |
+| 列出探索任务、分段阅读长报告 | `list_tasks`、`get_task` |
+| 暂存问题、追加笔记，保持步骤完成状态 | `capture_idea`、`append_note` |
+
+只想查询时，用 `QUIETSEA_READ_ONLY=1 node mcp/configure.mjs` 生成只读配置。插件通过本机 stdio 连接，客户端仍可能将查询结果发给模型。详见[数据与停用](mcp/README.md#数据与停用)。
+
 <a id="接入-agent"></a>
 
 ## 🤖 接入 Agent
@@ -263,9 +281,12 @@ Pi 和 OMP 使用 `-p --mode json --no-session`，Codex 使用 `exec --skip-git-
 | 方法与路径 | 用途 |
 | --- | --- |
 | `GET /api/bot/context` | 获取当前主线、步骤和可用助手 |
+| `GET /api/bot/context?view=focus` | 获取当前主线、步骤、笔记末尾和暂存想法摘要 |
+| `POST /api/bot/ideas` | 按 `mainlineId`、`stepId`、`text` 暂存想法 |
+| `POST /api/bot/notes` | 按相同字段给步骤追加笔记，保留原文和完成状态 |
 | `POST /api/bot/chat` | 与主脑对话，按配置自动派发任务 |
 | `POST /api/bot/dispatch` | 指定助手执行子任务 |
-| `GET /api/bot/tasks` | 列出近期任务与状态 |
+| `GET /api/bot/tasks` | 列出近期任务与状态，支持 `mainlineId` 筛选和 `view=summary` 摘要 |
 | `GET /api/bot/tasks/:id` | 查询单项任务的 Markdown 笔记、工具事件和验收题 |
 
 如需为 Bot 接口启用鉴权，启动服务时设置环境变量 `QUIETSEA_BOT_TOKEN`，请求头携带 `Authorization: Bearer <token>`。
@@ -296,6 +317,7 @@ Pi 和 OMP 使用 `-p --mode json --no-session`，Codex 使用 `exec --skip-git-
 pnpm run dev        # 同时启动 API 和 Vite，访问 http://localhost:5173
 pnpm run typecheck  # TypeScript 类型检查
 node --test         # 使用模拟响应，无需模型密钥
+node --test tests/mcp.test.mjs  # 单独验证 MCP 协议、配置生成、只读限制和笔记写入
 pnpm run build      # 构建前端到 dist/
 ```
 
@@ -308,6 +330,7 @@ pnpm run build      # 构建前端到 dist/
 quietsea/
 ├── docs/                  # README 配图与引导图解
 │   └── tour/              # 使用示例分步截图
+├── mcp/                   # 五个客户端共用的 stdio 插件和配置生成器
 ├── server/                # 本地 API 服务、Agent 适配、文档解析与记忆调度
 ├── src/
 │   ├── audio/             # 海浪白噪音合成

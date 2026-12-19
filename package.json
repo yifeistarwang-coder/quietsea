@@ -10,6 +10,7 @@
     "dev:client": "vite",
     "build": "vite build",
     "start": "node server/index.mjs",
+    "mcp:config": "node mcp/configure.mjs",
     "test": "node --test",
     "typecheck": "tsc --noEmit",
     "app:icons": "node scripts/generate-icons.mjs",

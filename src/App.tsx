@@ -138,6 +138,7 @@ export default function App() {
   const [stepDurDraft, setStepDurDraft] = useState(25);
   const [stepPageDraft, setStepPageDraft] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
+  const [baseNote, setBaseNote] = useState('');
   const [addingStep, setAddingStep] = useState(false);
   const [newStepTitle, setNewStepTitle] = useState('');
   const [newStepPage, setNewStepPage] = useState('');
@@ -552,11 +553,13 @@ export default function App() {
     const res = await fetch(`/api/mainlines/${mlId}/steps/${stepId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
+      body: JSON.stringify({ ...patch, baseNote }),
     });
     if (res.ok) {
       setEditingNoteStepId(null);
       showToast('步骤已更新', 'info');
+    } else if (res.status === 409) {
+      showToast('笔记已更新，草稿已保留，请核对后再保存', 'warn');
     } else {
       showToast('保存失败，请重试', 'warn');
     }
@@ -642,13 +645,14 @@ export default function App() {
     } catch { showToast('切换失败，请检查本地服务', 'warn'); }
   };
 
-  const handleToggleStep = async (mlId: string, stepId: string, done?: boolean, note?: string) => {
+  const handleToggleStep = async (mlId: string, stepId: string, done?: boolean, note?: string, originalNote?: string) => {
     try {
       const res = await fetch(`/api/mainlines/${mlId}/steps/${stepId}/toggle`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ done, note }),
+        body: JSON.stringify({ done, note, baseNote: originalNote }),
       });
+      if (res.status === 409) return showToast('笔记已更新，请核对后再保存', 'warn');
       if (res.ok) {
         const data = await res.json();
         setEditingNoteStepId(null);
@@ -1011,6 +1015,21 @@ export default function App() {
   const done = steps.filter(step => step.done).length;
   const percent = steps.length ? Math.round(done / steps.length * 100) : 0;
   const editing = steps.find(step => step.id === editingNoteStepId);
+  const latestNote = editing?.note || '';
+  // Keep the user's unsaved edits when an MCP client appends a paragraph.
+  useEffect(() => {
+    if (!editing || latestNote === baseNote) return;
+    // The stream can acknowledge our own save before the HTTP response.
+    if (latestNote === noteDraft.trim()) {
+      setBaseNote(latestNote);
+      return;
+    }
+    if (baseNote && !latestNote.startsWith(baseNote + '\n\n')) return;
+    const addition = latestNote.slice(baseNote ? baseNote.length + 2 : 0);
+    setNoteDraft(draft => draft ? draft + '\n\n' + addition : addition);
+    setBaseNote(latestNote);
+    showToast('新增笔记已附在草稿末尾');
+  }, [editing, latestNote, baseNote, noteDraft, showToast]);
   const editStep = (step: MainlineGoal['steps'][number]) => {
     setEditingNoteStepId(step.id);
     setStepTitleDraft(step.title);
@@ -1018,6 +1037,7 @@ export default function App() {
     setStepDurDraft(step.durationMin || 25);
     setStepPageDraft(step.pageRef || '');
     setNoteDraft(step.note || '');
+    setBaseNote(step.note || '');
   };
   const resetClock = useCallback(() => {
     setTimerRunning(false);
@@ -2175,6 +2195,13 @@ export default function App() {
             <textarea autoFocus className="clean-textarea" rows={5} value={noteDraft} onChange={e => setNoteDraft(e.target.value)}
               placeholder="已经完成了什么？还有什么疑问？下次从哪里继续？"/>
           </label>
+          {latestNote !== baseNote && (
+            <div className="sc-field" role="status">
+              <span>另一处修改了笔记，请先核对最新内容。上方草稿会保留。</span>
+              <textarea className="clean-textarea" rows={3} readOnly value={latestNote} aria-label="最新笔记" />
+              <button type="button" className="outline" onClick={() => setBaseNote(latestNote)}>已核对，继续编辑草稿</button>
+            </div>
+          )}
           <div className="bottom-line">
             <div className="step-edit-left">
               {steps.length > 1 && (
@@ -2207,9 +2234,9 @@ export default function App() {
               )}
             </div>
             <div className="step-edit-right">
-              <button className="plain" onClick={() => void handleToggleStep(activeMainline.id,editing.id,!editing.done,noteDraft.trim())}>
+              <button className="plain" disabled={latestNote !== baseNote} onClick={() => void handleToggleStep(activeMainline.id,editing.id,!editing.done,noteDraft.trim(),baseNote)}>
                 {editing.done?'重新打开此步':'保存并完成此步'}</button>
-              <button className="solid" onClick={() => void handleUpdateStepDetails(activeMainline.id,editing.id,{
+              <button className="solid" disabled={latestNote !== baseNote} onClick={() => void handleUpdateStepDetails(activeMainline.id,editing.id,{
                 title: stepTitleDraft.trim() || editing.title,
                 description: stepDescDraft.trim(),
                 durationMin: Math.max(5, Math.min(180, Number(stepDurDraft) || 20)),
@@ -2698,7 +2725,7 @@ export default function App() {
               activeMainline && current
                 ? async (text) => {
                     const nextNote = current.note ? `${current.note}\n${text}` : text;
-                    await handleToggleStep(activeMainline.id, current.id, undefined, nextNote);
+                    await handleToggleStep(activeMainline.id, current.id, undefined, nextNote, current.note || '');
                   }
                 : undefined
             }
