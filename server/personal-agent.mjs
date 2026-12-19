@@ -1,6 +1,6 @@
 import { needsDelegation } from './answer-actions.mjs';
 import { randomUUID } from 'node:crypto';
-import { runAgentTask, retrieveRelevantMemory, retrieveWeakConcepts, sanitizeModelId } from './agent-adapters.mjs';
+import { AGENT_IDS, runAgentTask, retrieveRelevantMemory, retrieveWeakConcepts, sanitizeModelId } from './agent-adapters.mjs';
 import { buildDocumentContext, resolveDocsForContext } from './documents.mjs';
 
 export function sanitizePersonalAgent(cfg) {
@@ -59,7 +59,7 @@ function buildContextSummary(state, agents, queryText = '') {
         .join('\n')
     : '（已关闭技能注入）';
 
-  const allowedSet = new Set(state.personalAgent.allowedWorkers || ['pi', 'omp', 'codex']);
+  const allowedSet = new Set(state.personalAgent.allowedWorkers || AGENT_IDS);
   const workers = (agents || [])
     .filter((a) => a.available && allowedSet.has(a.id))
     .map((a) => `- ${a.id}（${a.emoji} ${a.name}）：${a.role}`)
@@ -110,6 +110,7 @@ function buildMasterPrompt({ state, agents, message, allowDispatch, docIds, focu
 - "pi"（海龟）：独立核查事实、数据和反例
 - "omp"（海豚）：结构化对比、方案权衡、审稿人视角总结
 - "codex"（章鱼）：代码只读排查（mode="readonly"）、实现推演、统计验证脚本
+- "agy"（海豹）：多模推理、综合探索与只读排查（mode="readonly"）
 
 仅派发需要独立查证、验证或比较的工作。每项必须提供主回答没有的新证据或新结果，写明具体交付物。不要派发复述、知识卡、出题或自测。相近任务合并，同一问题只分给一个伙伴。没有独立工作时 delegations 留空。`
       : '本轮只由你直接回答，delegations 必须为空数组 []。不许承诺或暗示已派发任务。普通概念和引用追问就地讲清楚，除非用户明确要求，否则不出练习题。';
@@ -281,9 +282,9 @@ export async function runPersonalAgentChat({
       prompt,
     });
   } else {
-    const order = [bot.backend, 'pi', 'omp', 'codex'].filter((v, i, arr) => arr.indexOf(v) === i);
+    const order = [bot.backend, ...AGENT_IDS].filter((v, i, arr) => arr.indexOf(v) === i);
     const chosen = order.find((id) => agents.find((a) => a.id === id && a.available));
-    if (!chosen) throw new Error('没有可用的本地 Agent CLI（pi / omp / codex）');
+    if (!chosen) throw new Error('没有可用的本地 Agent CLI（pi / omp / codex / agy）');
     backendUsed = chosen;
     const chosenModel =
       sanitizeModelId(bot.cliModels?.[chosen]) || sanitizeModelId(state.agentModels?.[chosen]);
@@ -293,7 +294,7 @@ export async function runPersonalAgentChat({
       mode: 'knowledge',
       model: chosenModel,
       cwd,
-      timeoutMs: chosen === 'codex' ? 120000 : 75000,
+      timeoutMs: ['codex', 'agy'].includes(chosen) ? 120000 : 75000,
     });
   }
 

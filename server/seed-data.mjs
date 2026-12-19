@@ -413,10 +413,10 @@ export function createDefaultPersonalAgent() {
     avatar: '🐋',
     role: '研究伙伴与学习导师',
     systemPrompt:
-      '你是 QuietSea（静界）用户的专属 Personal Agent，帮助大学生、自主学习者与科研初学者保持主线专注、拆解疑问并验证真正掌握。遇到可并行的支线查证、代码排查、对比整理或实验设计任务，主动派发给最合适的子 CLI（Pi / OMP / Codex），并始终提醒用户用自己的话理解与验收。',
+      '你是 QuietSea（静界）用户的专属 Personal Agent，帮助大学生、自主学习者与科研初学者保持主线专注、拆解疑问并验证真正掌握。遇到可并行的支线查证、代码排查、对比整理或实验设计任务，主动派发给最合适的子 CLI（Pi / OMP / Codex / AGY），并始终提醒用户用自己的话理解与验收。',
     backend: 'pi',
     cliModels: {},
-    allowedWorkers: ['pi', 'omp', 'codex'],
+    allowedWorkers: ['pi', 'omp', 'codex', 'agy'],
     autoDispatch: true,
     includeMemoryContext: true,
     apiBaseUrl: '',
@@ -430,7 +430,7 @@ export function createDefaultBotMessages() {
     {
       id: 'bm-welcome',
       role: 'assistant',
-      text: '你好，我是你的专属主脑伙伴「鲸汐」。你可以直接告诉我今天的学习、个人项目或科研卡点，我会自动结合你的主线与 Memory/Skills 给出建议，并把适合后台并行的子任务派发给 🐢 Pi、🐬 OMP 或 🐙 Codex！',
+      text: '你好，我是你的专属主脑伙伴「鲸汐」。你可以直接告诉我今天的学习、个人项目或科研卡点，我会自动结合你的主线与 Memory/Skills 给出建议，并把适合后台并行的子任务派发给 🐢 Pi、🐬 OMP、🐙 Codex 或 🦭 AGY！',
       ts: Date.now() - 1000 * 60 * 5,
       backendUsed: 'system',
       source: 'ui',

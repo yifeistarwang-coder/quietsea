@@ -244,13 +244,14 @@ PDF 解析和渲染可用 PyMuPDF 或 Poppler（`pdfinfo`、`pdftotext`、`pdfto
 | 🐢 Pi | 拆解概念、快速答疑、生成验收题 |
 | 🐬 OMP | 对比方案、整理原理、分析项目 |
 | 🐙 Codex | 推演代码、只读排查 |
+| 🦭 AGY | 多模推理、综合探索、只读排查 |
 
 开启自动派发后，主脑可以把独立调研或核查交给允许调度的助手。主脑将问题标为偏题时，服务端会阻止该轮自动派发。
 
 <details>
 <summary><strong>CLI 调用参数与源码</strong></summary>
 
-Pi 和 OMP 使用 `-p --mode json --no-session`，Codex 使用 `exec --skip-git-repo-check --ephemeral -s read-only --json`。完整参数、工具选择和模型探测见 [Agent 适配器](server/agent-adapters.mjs)。
+Pi 和 OMP 使用 `-p --mode json --no-session`，Codex 使用 `exec --skip-git-repo-check --ephemeral -s read-only --json`，AGY 使用 `--input-format stream-json --output-format stream-json --disable-slash-commands --sandbox`。完整参数、工具选择和模型探测见 [Agent 适配器](server/agent-adapters.mjs)。
 
 </details>
 

@@ -464,6 +464,113 @@ function drawTurtle(
   ctx.restore();
 }
 
+function drawSeal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  t: number,
+  accent: string,
+  status: string,
+  facing: number,
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  const bobTilt = Math.sin(t * 2.2) * 0.06 + (status === 'tool_use' ? 0.2 : 0);
+  ctx.scale(facing * scale, scale);
+  ctx.rotate(bobTilt);
+
+  const aura = ctx.createRadialGradient(0, -2, 5, 0, -2, 48);
+  aura.addColorStop(0, status === 'error' ? 'rgba(255, 118, 97, 0.36)' : 'rgba(167, 139, 250, 0.26)');
+  aura.addColorStop(1, 'rgba(167, 139, 250, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, -2, 48, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tailSwing = Math.sin(t * (status === 'tool_use' ? 6.0 : 3.2)) * 5;
+
+  // Tail flippers
+  ctx.fillStyle = '#6f5bc2';
+  ctx.beginPath();
+  ctx.moveTo(-25, 3 + tailSwing * 0.2);
+  ctx.quadraticCurveTo(-39, -6 + tailSwing, -43, -3 + tailSwing);
+  ctx.quadraticCurveTo(-35, 4 + tailSwing * 0.6, -42, 11 + tailSwing);
+  ctx.quadraticCurveTo(-34, 12 + tailSwing * 0.4, -24, 8 + tailSwing * 0.2);
+  ctx.fill();
+
+  // Smooth plump body
+  const bodyGrad = ctx.createRadialGradient(6, -10, 4, -2, 2, 34);
+  bodyGrad.addColorStop(0, '#ded6ff');
+  bodyGrad.addColorStop(0.55, accent);
+  bodyGrad.addColorStop(1, '#5d4b9f');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-26, 4 + tailSwing * 0.2);
+  ctx.bezierCurveTo(-16, -17, 12, -20, 25, -9);
+  ctx.quadraticCurveTo(35, -3, 33, 5);
+  ctx.quadraticCurveTo(30, 12, 16, 13);
+  ctx.bezierCurveTo(-2, 15, -18, 12, -26, 4 + tailSwing * 0.2);
+  ctx.fill();
+
+  // Soft belly highlight
+  ctx.fillStyle = 'rgba(244, 240, 255, 0.56)';
+  ctx.beginPath();
+  ctx.ellipse(5, 7, 15, 5, -0.04, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle dorsal shimmer spots
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+  ctx.beginPath();
+  ctx.arc(-8, -7, 3, 0, Math.PI * 2);
+  ctx.arc(0, -10, 2.2, 0, Math.PI * 2);
+  ctx.arc(-14, -2, 2.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Side flipper
+  const flap = Math.sin(t * (status === 'tool_use' ? 5.8 : 2.9)) * 0.28;
+  ctx.save();
+  ctx.translate(6, 7);
+  ctx.rotate(0.28 + flap);
+  ctx.fillStyle = '#735ec7';
+  ctx.beginPath();
+  ctx.ellipse(-4, 6, 10, 4.4, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Nose & whiskers
+  ctx.fillStyle = '#251a48';
+  ctx.beginPath();
+  ctx.ellipse(31.5, 1.5, 2.8, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(245, 240, 255, 0.65)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(29, 3.2);
+  ctx.lineTo(39, 1.8);
+  ctx.moveTo(29, 4.6);
+  ctx.lineTo(38, 6.2);
+  ctx.stroke();
+
+  // Glossy eye
+  ctx.fillStyle = '#181332';
+  ctx.beginPath();
+  ctx.arc(21.5, -3.5, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(22.4, -4.5, 1.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rosy cheek
+  ctx.fillStyle = 'rgba(255, 196, 224, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(18.5, 2.2, 3.1, 1.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function drawMoonJelly(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, scale: number, tint: string) {
   ctx.save();
   ctx.translate(x, y);
@@ -1010,9 +1117,10 @@ export const OceanCanvas: React.FC<OceanCanvasProps> = ({
 
       const representedAgents = new Set(activeOrWaiting.map((q) => q.agent));
       const idlePositions: Record<string, { x: number; y: number }> = {
-        pi: { x: width * 0.28, y: height * (isBanner ? 0.52 : 0.45) },
-        omp: { x: width * 0.52, y: height * (isBanner ? 0.46 : 0.36) },
-        codex: { x: width * 0.74, y: height * (isBanner ? 0.54 : 0.55) },
+        pi: { x: width * 0.2, y: height * (isBanner ? 0.52 : 0.45) },
+        omp: { x: width * 0.42, y: height * (isBanner ? 0.45 : 0.35) },
+        codex: { x: width * 0.64, y: height * (isBanner ? 0.54 : 0.54) },
+        agy: { x: width * 0.83, y: height * (isBanner ? 0.47 : 0.4) },
       };
 
       for (const a of curAgents) {
@@ -1031,6 +1139,8 @@ export const OceanCanvas: React.FC<OceanCanvasProps> = ({
           drawOctopus(ctx, bobX, bobY, sc, t, meta.accent, 'idle', 1);
         } else if (a.creature === 'dolphin') {
           drawDolphin(ctx, bobX, bobY, sc, t, meta.accent, 'idle', facing);
+        } else if (a.creature === 'seal') {
+          drawSeal(ctx, bobX, bobY, sc, t, meta.accent, 'idle', facing);
         } else {
           drawTurtle(ctx, bobX, bobY, sc, t, meta.accent, 'idle', facing);
         }
@@ -1116,6 +1226,8 @@ export const OceanCanvas: React.FC<OceanCanvasProps> = ({
           drawOctopus(ctx, actor.x, actor.y, scale, t, meta.accent, q.status, 1);
         } else if (q.agent === 'omp') {
           drawDolphin(ctx, actor.x, actor.y, scale, t, meta.accent, q.status, facing);
+        } else if (q.agent === 'agy') {
+          drawSeal(ctx, actor.x, actor.y, scale, t, meta.accent, q.status, facing);
         } else {
           drawTurtle(ctx, actor.x, actor.y, scale, t, meta.accent, q.status, facing);
         }

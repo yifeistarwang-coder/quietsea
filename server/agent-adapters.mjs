@@ -8,6 +8,8 @@ const execFileAsync = promisify(execFile);
 const MODEL_CACHE_TTL_MS = 60_000;
 const modelCatalogCache = new Map(); // agentId -> { ts, models, defaultModel }
 
+export const AGENT_IDS = ['pi', 'omp', 'codex', 'agy'];
+
 export function sanitizeModelId(raw) {
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
@@ -84,6 +86,12 @@ export function readAgentDefaultModel(agentId) {
         if (match?.[1]) return sanitizeModelId(match[1]);
       }
       return undefined;
+    }
+
+    if (agentId === 'agy') {
+      const cfg = readJsonSafe(join(homedir(), '.gemini', 'antigravity-cli', 'settings.json'));
+      const model = typeof cfg?.model === 'string' ? cfg.model.trim() : '';
+      return model || undefined;
     }
   } catch {
     return undefined;
@@ -238,6 +246,76 @@ export function listCodexModels(defaultModel) {
   return models;
 }
 
+export function parseAgyModels(stdout, defaultModelRef) {
+  const models = [];
+  const seen = new Set();
+  const ref = typeof defaultModelRef === 'string' ? defaultModelRef.trim() : '';
+  const refLower = ref.toLowerCase();
+  const lines = String(stdout || '').split(/\r?\n/);
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/.test(line) || /fetching available models/i.test(line)) continue;
+    if (/^(model|slug)\s+(name|label)\b/i.test(line) || /^[-─]+/.test(line)) continue;
+
+    let rawId = '';
+    let label = '';
+    const tabParts = line.split('\t');
+    if (tabParts.length >= 2) {
+      rawId = tabParts[0].trim();
+      label = tabParts.slice(1).join(' ').trim();
+    } else {
+      const spaceMatch = line.match(/^(\S+)\s{2,}(.+)$/);
+      if (spaceMatch) {
+        rawId = spaceMatch[1].trim();
+        label = spaceMatch[2].trim();
+      } else {
+        rawId = line.split(/\s+/)[0];
+        label = rawId;
+      }
+    }
+
+    const id = sanitizeModelId(rawId);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+
+    const displayLabel = label || id;
+    const slashIdx = id.indexOf('/');
+    const provider = id.startsWith('claude-')
+      ? 'anthropic'
+      : id.startsWith('gemini-')
+      ? 'google'
+      : slashIdx > 0
+      ? id.slice(0, slashIdx)
+      : undefined;
+    const labelEffort = displayLabel.match(/\((Low|Medium|High|XHigh|Max)\)\s*$/i)?.[1];
+    const slugEffort = id.match(/-(none|low|medium|high|xhigh|max)$/i)?.[1];
+    const thinking = (labelEffort || slugEffort)?.toLowerCase() || undefined;
+    const isDefault = Boolean(
+      refLower && (id.toLowerCase() === refLower || displayLabel.toLowerCase() === refLower),
+    );
+
+    models.push({
+      id,
+      label: displayLabel,
+      provider,
+      thinking,
+      isDefault,
+    });
+  }
+
+  const safeRef = sanitizeModelId(ref);
+  if (safeRef && !models.some((m) => m.isDefault)) {
+    models.unshift({
+      id: safeRef,
+      label: safeRef,
+      isDefault: true,
+    });
+  }
+  models.sort((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)));
+  return models;
+}
+
 export async function listAgentModels(agentId, binPath, { forceRefresh = false } = {}) {
   const now = Date.now();
   const cached = modelCatalogCache.get(agentId);
@@ -264,13 +342,24 @@ export async function listAgentModels(agentId, binPath, { forceRefresh = false }
         maxBuffer: 4 * 1024 * 1024,
       });
       models = parseOmpModelsJson(stdout, defaultModel);
+    } else if (agentId === 'agy' && binPath) {
+      const { stdout } = await execFileAsync(binPath, ['models'], {
+        env: buildEnhancedEnv(),
+        timeout: 20000,
+        maxBuffer: 4 * 1024 * 1024,
+      });
+      models = parseAgyModels(stdout, defaultModel);
     }
   } catch {
-    models = defaultModel ? [{ id: defaultModel, label: defaultModel, isDefault: true }] : [];
+    const safeDefault = sanitizeModelId(defaultModel);
+    models = safeDefault ? [{ id: safeDefault, label: safeDefault, isDefault: true }] : [];
   }
 
-  modelCatalogCache.set(agentId, { ts: now, models, defaultModel });
-  return { models, defaultModel };
+  const resolvedDefault = agentId === 'agy'
+    ? (models.find((m) => m.isDefault)?.id || sanitizeModelId(defaultModel))
+    : defaultModel;
+  modelCatalogCache.set(agentId, { ts: now, models, defaultModel: resolvedDefault });
+  return { models, defaultModel: resolvedDefault };
 }
 
 const AGENT_DEFS = {
@@ -318,6 +407,21 @@ const AGENT_DEFS = {
       '/opt/homebrew/bin/codex',
       '/usr/local/bin/codex',
       join(homedir(), '.local', 'bin', 'codex'),
+    ],
+  },
+  agy: {
+    id: 'agy',
+    name: 'AGY',
+    creature: 'seal',
+    emoji: '🦭',
+    role: '多模推理 · 深度探索',
+    specialty: '兼顾快速答疑与只读代码排查，支持 Gemini 与 Claude 多模型切换',
+    accent: '#a78bfa',
+    defaultFast: false,
+    candidates: [
+      join(homedir(), '.local', 'bin', 'agy'),
+      '/opt/homebrew/bin/agy',
+      '/usr/local/bin/agy',
     ],
   },
 };
@@ -487,6 +591,69 @@ export function buildInvocation(agentId, binPath, prompt, mode, cwd, model) {
     };
   }
 
+  if (agentId === 'agy') {
+    const settings = mode === 'readonly'
+      ? {
+          permissions: {
+            deny: [
+              'write_file(*)',
+              'command(rm)',
+              'command(mv)',
+              'command(cp)',
+              'command(chmod)',
+              'command(chown)',
+              'command(touch)',
+              'command(mkdir)',
+              'command(rmdir)',
+              'command(tee)',
+              'command(dd)',
+              'command(git add)',
+              'command(git commit)',
+              'command(git push)',
+              'command(git reset)',
+              'command(git checkout)',
+              'command(git clean)',
+              'command(git rebase)',
+              'command(git merge)',
+              'read_url(*)',
+              'execute_url(*)',
+              'mcp(*)',
+            ],
+          },
+        }
+      : {
+          permissions: {
+            deny: [
+              'read_file(*)',
+              'write_file(*)',
+              'command(*)',
+              'read_url(*)',
+              'execute_url(*)',
+              'mcp(*)',
+            ],
+          },
+        };
+    const args = [
+      '--input-format',
+      'stream-json',
+      '--output-format',
+      'stream-json',
+      '--disable-slash-commands',
+      '--sandbox',
+      '--settings',
+      JSON.stringify(settings),
+    ];
+    if (safeModel) {
+      args.push('--model', safeModel);
+    }
+    return {
+      bin: binPath,
+      args,
+      stdinPayload: `${JSON.stringify({ event: 'user', message: { content: prompt } })}\n`,
+      preview: `agy --input-format stream-json --output-format stream-json --sandbox ${safeModel ? `--model ${safeModel} ` : ''}${mode === 'readonly' ? '[readonly]' : '[no-tools]'} "..."`,
+    };
+  }
+
   throw new Error(`Unsupported agent: ${agentId}`);
 }
 
@@ -504,7 +671,17 @@ function extractTextFromContent(content) {
 function formatToolLabel(name, args) {
   if (!name) return '工具调用';
   if (args && typeof args === 'object') {
-    const pathHint = args.path || args.file_path || args.pattern || args.command || '';
+    const pathHint =
+      args.path ||
+      args.file_path ||
+      args.pattern ||
+      args.command ||
+      args.Path ||
+      args.CommandLine ||
+      args.SearchPath ||
+      args.Query ||
+      args.Pattern ||
+      '';
     if (typeof pathHint === 'string' && pathHint.length > 0) {
       const compact = pathHint.length > 36 ? `${pathHint.slice(0, 33)}...` : pathHint;
       return `${name}(${compact})`;
@@ -514,7 +691,7 @@ function formatToolLabel(name, args) {
 }
 
 /**
- * Spawns a real local agent CLI (`pi`, `omp`, or `codex`) and streams normalized events.
+ * Spawns a real local agent CLI (`pi`, `omp`, `codex`, or `agy`) and streams normalized events.
  */
 export async function runAgentTask({
   agent,
@@ -544,16 +721,22 @@ export async function runAgentTask({
   });
 
   return new Promise((resolve, reject) => {
+    const useStdin = typeof invocation.stdinPayload === 'string';
     const child = spawn(invocation.bin, invocation.args, {
       cwd,
       env: buildEnhancedEnv(),
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [useStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'],
     });
+    if (useStdin && child.stdin) {
+      child.stdin.on('error', () => {});
+      child.stdin.end(invocation.stdinPayload, 'utf8');
+    }
 
     let stdoutBuffer = '';
     let stderrTail = '';
     let accumulatedText = '';
     let latestAssistantText = '';
+    let resultError = undefined;
     let model = undefined;
     let usage = undefined;
     let lastThinkingEmit = 0;
@@ -804,6 +987,115 @@ export async function runAgentTask({
           title: '遇到暗流',
           detail: String(msg).slice(0, 200),
         });
+        return;
+      }
+
+      // ---- AGY stream-json NDJSON format ----
+      if (evt.event === 'init') {
+        if (typeof evt.init?.model === 'string' && evt.init.model.trim()) {
+          model = evt.init.model.trim();
+        }
+        onEvent?.({
+          kind: 'status',
+          status: 'working',
+          title: '海豹潜入探索水域',
+          detail: evt.conversation_id ? `会话 ${String(evt.conversation_id).slice(0, 10)}…` : 'AGY 已启动推理会话',
+        });
+        return;
+      }
+
+      if (evt.event === 'step_update' && evt.step_update) {
+        const su = evt.step_update;
+        if (su.usage && typeof su.usage === 'object') {
+          usage = {
+            inputTokens: su.usage.input_tokens,
+            outputTokens: su.usage.output_tokens,
+            totalTokens:
+              su.usage.total_tokens ??
+              ((su.usage.input_tokens || 0) + (su.usage.output_tokens || 0) || undefined),
+          };
+        }
+        if (su.step_type === 'agent_response') {
+          if (typeof su.text_delta === 'string' && su.text_delta) {
+            accumulatedText += su.text_delta;
+            const now = Date.now();
+            if (now - lastTextEmit > 350) {
+              lastTextEmit = now;
+              onEvent?.({
+                kind: 'text',
+                status: 'working',
+                title: '整理探索发现…',
+                detail: `已生成 ${accumulatedText.length} 字`,
+              });
+            }
+          } else if (su.state === 'DONE' && su.usage?.thinking_tokens > 0) {
+            const snippet = `思考 ${su.usage.thinking_tokens} tokens`;
+            onEvent?.({
+              kind: 'thinking',
+              status: 'working',
+              title: '深度推理完成，整理回复…',
+              detail: snippet,
+              thinkingPreview: snippet,
+            });
+          }
+        } else if (su.step_type === 'tool') {
+          const toolName = su.tool_name || su.tool_info?.name || 'tool';
+          if (su.state === 'ACTIVE') {
+            const label = formatToolLabel(toolName, su.tool_info?.parameters);
+            onEvent?.({
+              kind: 'tool',
+              status: 'tool_use',
+              toolName,
+              title: `翻找宝藏 · ${label}`,
+              detail: '在沙盒中只读检查环境或文件',
+            });
+          } else if (su.state === 'ERROR') {
+            const errDetail = su.tool_info?.error?.message
+              ? String(su.tool_info.error.message).slice(0, 140)
+              : `${toolName} 未执行`;
+            onEvent?.({
+              kind: 'status',
+              status: 'working',
+              toolName: undefined,
+              title: '工具调用受限，继续分析',
+              detail: errDetail,
+            });
+          } else if (su.state === 'DONE') {
+            onEvent?.({
+              kind: 'status',
+              status: 'working',
+              toolName: undefined,
+              title: '线索已获取，继续分析',
+              detail: `${toolName} 执行完毕`,
+            });
+          }
+        }
+        return;
+      }
+
+      if (evt.event === 'result' && evt.result) {
+        const res = evt.result;
+        if (res.usage && typeof res.usage === 'object') {
+          usage = {
+            inputTokens: res.usage.input_tokens,
+            outputTokens: res.usage.output_tokens,
+            totalTokens:
+              res.usage.total_tokens ??
+              ((res.usage.input_tokens || 0) + (res.usage.output_tokens || 0) || undefined),
+          };
+        }
+        if (typeof res.response === 'string' && res.response.trim()) {
+          latestAssistantText = res.response;
+        }
+        if (res.status && res.status !== 'SUCCESS') {
+          resultError = res.error || `AGY 返回状态异常：${res.status}`;
+          onEvent?.({
+            kind: 'error',
+            status: 'error',
+            title: '遇到暗流',
+            detail: String(resultError).slice(0, 200),
+          });
+        }
       }
     };
 
@@ -843,10 +1135,11 @@ export async function runAgentTask({
       settled = true;
 
       const finalText = (latestAssistantText || accumulatedText).trim();
-      if (code !== 0 && !finalText) {
+      if ((code !== 0 && !finalText) || (resultError && !latestAssistantText.trim())) {
         reject(
           new Error(
-            `${agent.toUpperCase()} 退出码 ${code}${stderrTail ? `：${stderrTail.trim().slice(-240)}` : ''}`,
+            resultError ||
+              `${agent.toUpperCase()} 退出码 ${code}${stderrTail ? `：${stderrTail.trim().slice(-240)}` : ''}`,
           ),
         );
         return;
@@ -855,7 +1148,7 @@ export async function runAgentTask({
       resolve({
         text: finalText,
         durationMs: Date.now() - startedAt,
-        model: model || safeModel || (agent === 'codex' ? 'codex-cli' : agent),
+        model: model || safeModel || (agent === 'codex' ? 'codex-cli' : agent === 'agy' ? 'agy-cli' : agent),
         usage,
         commandPreview: invocation.preview,
       });
@@ -1034,7 +1327,7 @@ export function buildMainlinePrompt({ goal, totalMinutes, track = 'study', docCo
 
 约束：
 - steps 数量为 4~6 个（长篇论文建议 5~6 步），durationMin 之和约等于 ${totalMinutes}。pageRef 可选（无文档可省略）。
-- suggestedQuests 数量为 3 个，recommendedAgent 只能从 "pi"（快速概念/清单/测验）、"omp"（结构整理/对比/审稿视角）、"codex"（代码排查/模拟/统计验证）中选择，尽量覆盖不同伙伴。
+- suggestedQuests 数量为 3 个，recommendedAgent 只能从 "pi"（快速概念/清单/测验）、"omp"（结构整理/对比/审稿视角）、"codex"（代码排查/模拟/统计验证）、"agy"（多模推理/综合探索）中选择，尽量覆盖不同伙伴。
 - recommendedMode 只能从 "knowledge"（纯知识探索）或 "readonly"（只读检查当前工作区文件）中选择。`;
 }
 
@@ -1178,7 +1471,7 @@ export function pickAutoAgent({ question, mode, agents }) {
   } else if (/对比|区别|优缺点|审稿|实验矩阵|公平性|比较|权衡|框架/.test(q)) {
     preferred = 'omp';
   }
-  for (const id of [preferred, 'pi', 'omp', 'codex']) {
+  for (const id of [preferred, ...AGENT_IDS]) {
     if (available.has(id)) return id;
   }
   return 'pi';
@@ -1310,13 +1603,13 @@ export function parseMainlineOutput(rawText, goal, totalMinutes) {
     note: '',
   }));
 
-  const validAgents = new Set(['pi', 'omp', 'codex']);
+  const validAgents = new Set(AGENT_IDS);
   const suggestedQuests = Array.isArray(parsed.suggestedQuests)
     ? parsed.suggestedQuests.slice(0, 3).map((q, idx) => ({
         id: `sug-${Date.now()}-${idx}`,
         question: String(q?.question || '').trim(),
         reason: String(q?.reason || '容易发散的支线问题，适合交给后台伙伴探索').slice(0, 100),
-        recommendedAgent: validAgents.has(q?.recommendedAgent) ? q.recommendedAgent : ['pi', 'omp', 'codex'][idx % 3],
+        recommendedAgent: validAgents.has(q?.recommendedAgent) ? q.recommendedAgent : ['pi', 'omp', 'codex', 'agy'][idx % 4],
         recommendedMode: q?.recommendedMode === 'readonly' ? 'readonly' : 'knowledge',
       })).filter((q) => q.question)
     : [];

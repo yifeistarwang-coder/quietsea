@@ -843,7 +843,7 @@ export const PersonalAgentModal: React.FC<PersonalAgentModalProps> = ({
             <div className="sc-field">
               <span>主脑驱动引擎</span>
               <div className="engine-pills">
-                {(['pi', 'omp', 'codex', 'openai_compat'] as BotBackend[]).map((bk) => (
+                {(['pi', 'omp', 'codex', 'agy', 'openai_compat'] as BotBackend[]).map((bk) => (
                   <button
                     key={bk}
                     type="button"

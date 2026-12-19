@@ -1,4 +1,4 @@
-export type AgentId = 'pi' | 'omp' | 'codex';
+export type AgentId = 'pi' | 'omp' | 'codex' | 'agy';
 
 export type TaskTrack = 'study' | 'project' | 'research';
 
@@ -42,7 +42,7 @@ export interface AgentModelOption {
 export interface AgentInfo {
   id: AgentId;
   name: string;
-  creature: 'turtle' | 'dolphin' | 'octopus';
+  creature: 'turtle' | 'dolphin' | 'octopus' | 'seal';
   emoji: string;
   role: string;
   specialty: string;
@@ -500,5 +500,13 @@ export const AGENT_CREATURE_META: Record<
     role: '代码实验 · 深潜分析',
     accent: '#ff8a65',
     softBg: 'rgba(255, 138, 101, 0.14)',
+  },
+  agy: {
+    name: 'AGY',
+    emoji: '🦭',
+    creatureName: '海豹 · AGY',
+    role: '多模推理 · 深度探索',
+    accent: '#a78bfa',
+    softBg: 'rgba(167, 139, 250, 0.16)',
   },
 };

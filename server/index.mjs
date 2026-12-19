@@ -5,6 +5,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import {
+  AGENT_IDS,
   detectAgents,
   runAgentTask,
   sanitizeModelId,
@@ -77,7 +78,7 @@ const activeControllers = new Map(); // questId -> AbortController
 const sseClients = new Set();
 
 function getActiveCounts() {
-  const counts = { pi: 0, omp: 0, codex: 0 };
+  const counts = Object.fromEntries(AGENT_IDS.map((id) => [id, 0]));
   for (const q of state.quests) {
     if (q.status === 'queued' || q.status === 'working' || q.status === 'tool_use') {
       counts[q.agent] = (counts[q.agent] || 0) + 1;
@@ -266,7 +267,7 @@ function launchQuestExecution(quest) {
     mode: quest.mode,
     model: resolvedModel,
     cwd: state.cwd || DEFAULT_CWD,
-    timeoutMs: quest.agent === 'codex' ? 135000 : 95000,
+    timeoutMs: ['codex', 'agy'].includes(quest.agent) ? 135000 : 95000,
     signal: controller.signal,
     onEvent: (evt) => {
       if (evt.commandPreview) quest.commandPreview = evt.commandPreview;
@@ -377,7 +378,7 @@ function createAndLaunchQuest({
   priorAnswer,
   answerAction,
 }) {
-  const safeAgent = ['pi', 'omp', 'codex'].includes(agent) ? agent : 'pi';
+  const safeAgent = AGENT_IDS.includes(agent) ? agent : 'pi';
   const safeMode = mode === 'readonly' ? 'readonly' : 'knowledge';
   const safeModel = sanitizeModelId(model);
   const mlId = mainlineId || state.activeMainlineId || undefined;
@@ -517,8 +518,8 @@ async function handleApi(req, res, url) {
   if (method === 'POST' && path === '/api/agents/models') {
     const body = await readJsonBody(req);
     const agentId = body.agent;
-    if (!['pi', 'omp', 'codex'].includes(agentId)) {
-      return sendJson(res, 400, { error: '不支持的 Agent 类型（仅支持 pi / omp / codex）' });
+    if (!AGENT_IDS.includes(agentId)) {
+      return sendJson(res, 400, { error: '不支持的 Agent 类型（仅支持 pi / omp / codex / agy）' });
     }
     if (!state.agentModels || typeof state.agentModels !== 'object' || Array.isArray(state.agentModels)) {
       state.agentModels = {};
@@ -767,13 +768,13 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, { mainline });
     }
 
-    const preferred = ['pi', 'omp', 'codex'].includes(body.agent) ? body.agent : 'pi';
+    const preferred = AGENT_IDS.includes(body.agent) ? body.agent : 'pi';
     const agents = cachedAgents.length ? cachedAgents : await detectAgents(getActiveCounts());
-    const availableOrder = [preferred, 'pi', 'omp', 'codex'].filter(
+    const availableOrder = [preferred, ...AGENT_IDS].filter(
       (id, i, arr) => arr.indexOf(id) === i && agents.find((a) => a.id === id && a.available),
     );
     if (availableOrder.length === 0) {
-      return sendJson(res, 503, { error: '未检测到可用的本地 Agent CLI（pi/omp/codex）' });
+      return sendJson(res, 503, { error: '未检测到可用的本地 Agent CLI（pi/omp/codex/agy）' });
     }
 
     const plannerAgent = availableOrder[0];
@@ -1129,7 +1130,7 @@ async function handleApi(req, res, url) {
     if (!text) return sendJson(res, 400, { error: '请输入追问内容' });
 
     const agents = await refreshAgents();
-    const requestedAgent = ['pi', 'omp', 'codex'].includes(body.agent) ? body.agent : quest.agent;
+    const requestedAgent = AGENT_IDS.includes(body.agent) ? body.agent : quest.agent;
     const chosenAgent = agents.find((a) => a.id === requestedAgent && a.available)
       ? requestedAgent
       : pickAutoAgent({ question: text, mode: body.mode || quest.mode, agents });
@@ -1220,7 +1221,7 @@ async function handleApi(req, res, url) {
         mode,
         model: chosenModel,
         cwd: state.cwd || DEFAULT_CWD,
-        timeoutMs: chosenAgent === 'codex' ? 135000 : 95000,
+        timeoutMs: ['codex', 'agy'].includes(chosenAgent) ? 135000 : 95000,
         onEvent: (evt) => {
           if (evt.kind === 'tool' || evt.kind === 'status' || evt.kind === 'error') {
             turnEvents.push({
@@ -1484,7 +1485,7 @@ async function handleApi(req, res, url) {
     const oldCtrl = activeControllers.get(id);
     if (oldCtrl) oldCtrl.abort();
 
-    if (['pi', 'omp', 'codex'].includes(body.agent)) {
+    if (AGENT_IDS.includes(body.agent)) {
       quest.agent = body.agent;
     }
     if (Object.prototype.hasOwnProperty.call(body, 'model')) {
@@ -1582,7 +1583,7 @@ async function handleApi(req, res, url) {
     if (!quest) return sendJson(res, 404, { error: '副本不存在' });
 
     const agents = cachedAgents.length ? cachedAgents : await detectAgents(getActiveCounts());
-    const fastAgent = ['pi', 'omp', quest.agent].find((aid) =>
+    const fastAgent = ['pi', 'omp', 'agy', quest.agent].find((aid) =>
       agents.find((a) => a.id === aid && a.available),
     );
     if (!fastAgent) return sendJson(res, 503, { error: '没有可用的本地 Agent' });
@@ -1794,7 +1795,7 @@ async function handleApi(req, res, url) {
       const [h, m] = body.dailyTime.split(':').map(Number);
       state.automation.dailyTime = `${String(Math.min(23, Math.max(0, h))).padStart(2, '0')}:${String(Math.min(59, Math.max(0, m))).padStart(2, '0')}`;
     }
-    if (['pi', 'omp', 'codex'].includes(body.agent)) {
+    if (AGENT_IDS.includes(body.agent)) {
       state.automation.agent = body.agent;
     }
     if (Object.prototype.hasOwnProperty.call(body, 'model')) {
@@ -1824,7 +1825,7 @@ async function handleApi(req, res, url) {
       const result = await runMemoryDistillation({
         state,
         trigger: 'manual',
-        overrideAgent: ['pi', 'omp', 'codex'].includes(body.agent) ? body.agent : undefined,
+        overrideAgent: AGENT_IDS.includes(body.agent) ? body.agent : undefined,
         overrideModel: sanitizeModelId(body.model),
         cwd: state.cwd || DEFAULT_CWD,
         detectAgents: () => detectAgents(getActiveCounts()),
@@ -1939,10 +1940,10 @@ async function handleApi(req, res, url) {
     if (typeof body.avatar === 'string' && body.avatar.trim()) bot.avatar = body.avatar.trim().slice(0, 6);
     if (typeof body.role === 'string') bot.role = body.role.trim().slice(0, 48);
     if (typeof body.systemPrompt === 'string') bot.systemPrompt = body.systemPrompt.trim().slice(0, 1800);
-    if (['pi', 'omp', 'codex', 'openai_compat'].includes(body.backend)) bot.backend = body.backend;
+    if ([...AGENT_IDS, 'openai_compat'].includes(body.backend)) bot.backend = body.backend;
     if (body.cliModels && typeof body.cliModels === 'object' && !Array.isArray(body.cliModels)) {
       const nextCliModels = { ...(bot.cliModels && typeof bot.cliModels === 'object' ? bot.cliModels : {}) };
-      for (const id of ['pi', 'omp', 'codex']) {
+      for (const id of AGENT_IDS) {
         if (!Object.prototype.hasOwnProperty.call(body.cliModels, id)) continue;
         const cleaned = sanitizeModelId(body.cliModels[id]);
         if (cleaned) nextCliModels[id] = cleaned;
@@ -1951,7 +1952,7 @@ async function handleApi(req, res, url) {
       bot.cliModels = nextCliModels;
     }
     if (Array.isArray(body.allowedWorkers)) {
-      const filtered = body.allowedWorkers.filter((w) => ['pi', 'omp', 'codex'].includes(w));
+      const filtered = body.allowedWorkers.filter((w) => AGENT_IDS.includes(w));
       bot.allowedWorkers = filtered;
     }
     if (typeof body.autoDispatch === 'boolean') bot.autoDispatch = body.autoDispatch;
@@ -1980,7 +1981,7 @@ async function handleApi(req, res, url) {
       saveState(state);
       broadcast('bot_updated', { personalAgent: sanitizePersonalAgent(state.personalAgent), botMessages: state.botMessages });
     };
-    const order = action === 'explore' ? ['omp', 'pi', 'codex'] : ['pi', 'omp', 'codex'];
+    const order = action === 'explore' ? ['omp', 'pi', 'codex', 'agy'] : ['pi', 'omp', 'codex', 'agy'];
     const agent = order.find(id => state.personalAgent.allowedWorkers.includes(id) &&
       agents.some(a => a.id === id && a.available));
 

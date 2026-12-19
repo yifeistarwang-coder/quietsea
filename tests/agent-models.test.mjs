@@ -4,8 +4,11 @@ import {
   sanitizeModelId,
   parsePiListModels,
   parseOmpModelsJson,
+  parseAgyModels,
   buildInvocation,
   listCodexModels,
+  pickAutoAgent,
+  parseMainlineOutput,
 } from '../server/agent-adapters.mjs';
 
 test('sanitizeModelId accepts valid model IDs and rejects unsafe strings', () => {
@@ -100,6 +103,75 @@ test('buildInvocation includes model flags for pi, omp, and codex only when set'
   // Flag injection attempt is ignored
   const codexBad = buildInvocation('codex', '/bin/codex', 'hi', 'readonly', '/tmp', '--dangerously-bypass-approvals-and-sandbox');
   assert.equal(codexBad.args.includes('-m'), false);
+
+  const agyDefault = buildInvocation('agy', '/bin/agy', 'hello', 'knowledge', '/tmp');
+  assert.equal(agyDefault.args.includes('--input-format'), true);
+  assert.equal(agyDefault.args.includes('--output-format'), true);
+  assert.equal(agyDefault.args.includes('--disable-slash-commands'), true);
+  assert.equal(agyDefault.args.includes('--sandbox'), true);
+  assert.equal(agyDefault.args.includes('--model'), false);
+  assert.deepEqual(JSON.parse(agyDefault.stdinPayload.trim()), {
+    event: 'user',
+    message: { content: 'hello' },
+  });
+  const agyKnowSettings = JSON.parse(agyDefault.args[agyDefault.args.indexOf('--settings') + 1]);
+  assert.equal(agyKnowSettings.permissions.deny.includes('read_file(*)'), true);
+  assert.equal(agyKnowSettings.permissions.deny.includes('write_file(*)'), true);
+  assert.equal(agyKnowSettings.permissions.deny.includes('command(*)'), true);
+  assert.match(agyDefault.preview, /\[no-tools\]/);
+
+  const agyReadonly = buildInvocation('agy', '/bin/agy', 'inspect', 'readonly', '/tmp', 'gemini-4-hydrogen-low');
+  assert.deepEqual(agyReadonly.args.slice(agyReadonly.args.indexOf('--model'), agyReadonly.args.indexOf('--model') + 2), [
+    '--model',
+    'gemini-4-hydrogen-low',
+  ]);
+  const agyReadSettings = JSON.parse(agyReadonly.args[agyReadonly.args.indexOf('--settings') + 1]);
+  assert.equal(agyReadSettings.permissions.deny.includes('read_file(*)'), false);
+  assert.equal(agyReadSettings.permissions.deny.includes('write_file(*)'), true);
+  assert.match(agyReadonly.preview, /--model gemini-4-hydrogen-low \[readonly\]/);
+
+  const agyBad = buildInvocation('agy', '/bin/agy', 'hi', 'knowledge', '/tmp', '--dangerously-skip-permissions');
+  assert.equal(agyBad.args.includes('--model'), false);
+});
+
+test('parseAgyModels parses tab/space output, skips spinner lines, and matches label or slug defaults', () => {
+  const sample = `⠋ Fetching available models...
+gemini-4-neon-high\tGemini Neon (High)
+gemini-helium-xhigh   Gemini Helium (XHigh)
+claude-sonnet-5-5-medium\tClaude Sonnet 5.5 (Medium)
+`;
+  const byLabel = parseAgyModels(sample, 'Gemini Neon (High)');
+  assert.equal(byLabel.length, 3);
+  assert.equal(byLabel[0].id, 'gemini-4-neon-high');
+  assert.equal(byLabel[0].provider, 'google');
+  assert.equal(byLabel[0].thinking, 'high');
+  assert.equal(byLabel[0].isDefault, true);
+  assert.equal(byLabel.find((m) => m.id === 'gemini-helium-xhigh')?.thinking, 'xhigh');
+  assert.equal(byLabel.find((m) => m.id === 'claude-sonnet-5-5-medium')?.provider, 'anthropic');
+
+  const byMissingSlug = parseAgyModels(sample, 'gemini-custom-low');
+  assert.equal(byMissingSlug[0].id, 'gemini-custom-low');
+  assert.equal(byMissingSlug[0].isDefault, true);
+});
+
+test('pickAutoAgent and parseMainlineOutput support agy', () => {
+  assert.equal(
+    pickAutoAgent({ question: 'test', mode: 'knowledge', agents: [{ id: 'agy', available: true }] }),
+    'agy',
+  );
+  const parsed = parseMainlineOutput(
+    JSON.stringify({
+      title: 'AGY 规划',
+      steps: [{ title: '第一步', description: '说明', durationMin: 30 }],
+      suggestedQuests: [
+        { question: '多模推理', reason: '综合分析', recommendedAgent: 'agy', recommendedMode: 'readonly' },
+      ],
+    }),
+    '目标',
+    30,
+  );
+  assert.equal(parsed.suggestedQuests[0].recommendedAgent, 'agy');
+  assert.equal(parsed.suggestedQuests[0].recommendedMode, 'readonly');
 });
 
 test('listCodexModels returns non-empty list when local cache exists', () => {

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { runAgentTask, sanitizeModelId } from './agent-adapters.mjs';
+import { AGENT_IDS, runAgentTask, sanitizeModelId } from './agent-adapters.mjs';
 
 const DATA_DIR = process.env.QUIETSEA_DATA_DIR
   ? resolve(process.env.QUIETSEA_DATA_DIR)
@@ -193,11 +193,11 @@ export async function runMemoryDistillation({
 
   const preferred = overrideAgent || state.automation.agent || 'pi';
   const agents = await detectAgents();
-  const candidateAgent = [preferred, 'pi', 'omp', 'codex'].find((id) =>
+  const candidateAgent = [preferred, ...AGENT_IDS].find((id) =>
     agents.find((a) => a.id === id && a.available),
   );
   if (!candidateAgent) {
-    throw new Error('未检测到可用的本地 Agent CLI（pi / omp / codex）');
+    throw new Error('未检测到可用的本地 Agent CLI（pi / omp / codex / agy）');
   }
 
   const runLog = {
@@ -227,7 +227,7 @@ export async function runMemoryDistillation({
       mode: 'knowledge',
       model: chosenModel,
       cwd,
-      timeoutMs: candidateAgent === 'codex' ? 120000 : 85000,
+      timeoutMs: ['codex', 'agy'].includes(candidateAgent) ? 120000 : 85000,
     });
 
     const parsed = parseDistillJson(result.text);
