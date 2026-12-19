@@ -22,10 +22,10 @@ import {
   Plus,
   FileText,
 } from 'lucide-react';
-import { MarkdownMath } from './MarkdownMath';
-import { CustomSelect } from './CustomSelect';
-import { ModelSelect } from './ModelSelect';
-import { deriveQuestTitle } from '../utils/questMeta';
+import { MarkdownMath } from '../ui/MarkdownMath';
+import { CustomSelect } from '../ui/CustomSelect';
+import { ModelSelect } from '../ui/ModelSelect';
+import { deriveQuestTitle } from '../../utils/questMeta';
 import type {
   AgentId,
   AgentInfo,
@@ -34,8 +34,8 @@ import type {
   QuestChatMessage,
   SideQuest,
   TaskTrack,
-} from '../types';
-import { AGENT_CREATURE_META, TRACK_MECHANISM_META } from '../types';
+} from '../../types';
+import { AGENT_CREATURE_META, TRACK_MECHANISM_META } from '../../types';
 
 export { deriveQuestTitle };
 

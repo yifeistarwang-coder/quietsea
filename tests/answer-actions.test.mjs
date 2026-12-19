@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuiz, actionQuestion } from './answer-actions.mjs';
-import { buildQuestPrompt } from './agent-adapters.mjs';
+import { parseQuiz, actionQuestion } from '../server/answer-actions.mjs';
+import { buildQuestPrompt } from '../server/agent-adapters.mjs';
 
 test('自测严格校验三道不同的题并移除模型预填答案', () => {
   const questions = [1,2,3].map(i => ({

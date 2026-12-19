@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Plus, Trash2 } from 'lucide-react';
-import type { MainlineGoal, TaskTrack } from '../types';
-import { TRACK_META } from '../types';
+import type { MainlineGoal, TaskTrack } from '../../types';
+import { TRACK_META } from '../../types';
 import './PlanSwitcher.css';
 
 interface PlanSwitcherProps {

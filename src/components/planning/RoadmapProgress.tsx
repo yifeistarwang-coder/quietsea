@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Check, Clock, GitBranch, Sparkles } from 'lucide-react';
-import type { MainlineGoal, SideQuest, TaskTrack } from '../types';
-import { AGENT_CREATURE_META, TRACK_MECHANISM_META } from '../types';
+import type { MainlineGoal, SideQuest, TaskTrack } from '../../types';
+import { AGENT_CREATURE_META, TRACK_MECHANISM_META } from '../../types';
 import './RoadmapProgress.css';
 
 export interface RoadmapProgressProps {

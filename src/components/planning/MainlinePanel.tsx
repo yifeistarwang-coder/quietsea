@@ -12,8 +12,8 @@ import {
   Clock,
   FileText,
 } from 'lucide-react';
-import type { AgentId, AgentInfo, ExploreMode, MainlineGoal, SideQuest, TaskTrack } from '../types';
-import { AGENT_CREATURE_META, TRACK_META } from '../types';
+import type { AgentId, AgentInfo, ExploreMode, MainlineGoal, SideQuest, TaskTrack } from '../../types';
+import { AGENT_CREATURE_META, TRACK_META } from '../../types';
 
 export interface PresetMainline {
   id: string;

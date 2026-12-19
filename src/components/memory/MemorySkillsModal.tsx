@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { MarkdownMath } from './MarkdownMath';
-import { CustomSelect } from './CustomSelect';
-import { ModelSelect } from './ModelSelect';
+import { MarkdownMath } from '../ui/MarkdownMath';
+import { CustomSelect } from '../ui/CustomSelect';
+import { ModelSelect } from '../ui/ModelSelect';
 import {
   X,
   Clock,
@@ -24,8 +24,8 @@ import type {
   MemoryItem,
   SkillItem,
   TaskTrack,
-} from '../types';
-import { AGENT_CREATURE_META, TRACK_META } from '../types';
+} from '../../types';
+import { AGENT_CREATURE_META, TRACK_META } from '../../types';
 
 interface MemorySkillsModalProps {
   open: boolean;

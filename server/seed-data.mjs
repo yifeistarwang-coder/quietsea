@@ -183,7 +183,7 @@ export const PRESET_MAINLINES = [
     ],
     suggestedQuests: [
       {
-        question: '只读排查 src/components/OceanCanvas.tsx 是否存在 resize 或 unmount 泄漏风险',
+        question: '只读排查 src/components/ocean/OceanCanvas.tsx 是否存在 resize 或 unmount 泄漏风险',
         reason: '后台派 Codex 做只读静态排查，人专注主线复现。',
         recommendedAgent: 'codex',
         recommendedMode: 'readonly',

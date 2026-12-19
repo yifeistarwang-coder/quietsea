@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runPersonalAgentChat } from './personal-agent.mjs';
+import { runPersonalAgentChat } from '../server/personal-agent.mjs';
 
 for (const offTopic of [false, true]) {
   test(offTopic ? '偏题时忽略模型生成的派发请求' : '切换主线后回复和子任务仍归发问步骤', async t => {

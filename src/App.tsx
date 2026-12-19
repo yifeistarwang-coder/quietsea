@@ -29,16 +29,16 @@ import {
   Network,
   Trash2,
 } from 'lucide-react';
-import { NightSea } from './components/NightSea';
-import { OceanCanvas } from './components/OceanCanvas';
+import { NightSea } from './components/ocean/NightSea';
+import { OceanCanvas } from './components/ocean/OceanCanvas';
 
-import { PersonalAgentModal } from './components/PersonalAgentModal';
-import { ThemeSwitcher, useTheme } from './components/ThemeSwitcher';
-import { PlanSwitcher } from './components/PlanSwitcher';
-import { CustomSelect } from './components/CustomSelect';
-import { ModelSelect } from './components/ModelSelect';
-import { MarkdownMath } from './components/MarkdownMath';
-import { type PresetMainline } from './components/MainlinePanel';
+import { PersonalAgentModal } from './components/agent/PersonalAgentModal';
+import { ThemeSwitcher, useTheme } from './components/ui/ThemeSwitcher';
+import { PlanSwitcher } from './components/planning/PlanSwitcher';
+import { CustomSelect } from './components/ui/CustomSelect';
+import { ModelSelect } from './components/ui/ModelSelect';
+import { MarkdownMath } from './components/ui/MarkdownMath';
+import { type PresetMainline } from './components/planning/MainlinePanel';
 import { mapQuests } from './utils/questMap';
 import { deriveQuestTitle, getQuestBucket, type QuestBucket } from './utils/questMeta';
 import { useNoiseMonitor } from './hooks/useNoiseMonitor';
@@ -64,12 +64,12 @@ import {
   TRACK_META,
 } from './types';
 
-const QuestDrawer = React.lazy(() => import('./components/QuestDrawer').then(m => ({ default: m.QuestDrawer })));
-const DocumentReader = React.lazy(() => import('./components/DocumentReader').then(m => ({ default: m.DocumentReader })));
-const MemorySkillsModal = React.lazy(() => import('./components/MemorySkillsModal').then(m => ({ default: m.MemorySkillsModal })));
-const QuestSwimlane = React.lazy(() => import('./components/QuestSwimlane').then(m => ({default:m.QuestSwimlane})));
-const ProgressMindmap = React.lazy(() => import('./components/ProgressMindmap').then(m => ({default:m.ProgressMindmap})));
-const RoadmapProgress = React.lazy(() => import('./components/RoadmapProgress').then(m => ({default:m.RoadmapProgress})));
+const QuestDrawer = React.lazy(() => import('./components/quest/QuestDrawer').then(m => ({ default: m.QuestDrawer })));
+const DocumentReader = React.lazy(() => import('./components/reader/DocumentReader').then(m => ({ default: m.DocumentReader })));
+const MemorySkillsModal = React.lazy(() => import('./components/memory/MemorySkillsModal').then(m => ({ default: m.MemorySkillsModal })));
+const QuestSwimlane = React.lazy(() => import('./components/planning/QuestSwimlane').then(m => ({default:m.QuestSwimlane})));
+const ProgressMindmap = React.lazy(() => import('./components/planning/ProgressMindmap').then(m => ({default:m.ProgressMindmap})));
+const RoadmapProgress = React.lazy(() => import('./components/planning/RoadmapProgress').then(m => ({default:m.RoadmapProgress})));
 
 type NavView = 'plan' | 'bot' | 'explore' | 'archive';
 type PlanVisual = 'roadmap' | 'mindmap' | 'swimlane';

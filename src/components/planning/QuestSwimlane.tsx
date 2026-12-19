@@ -1,6 +1,6 @@
-import { AGENT_CREATURE_META, type MainlineGoal, type QuestStatus, type SideQuest } from '../types';
-import { getQuestBucket, type QuestBucket } from '../utils/questMeta';
-import { questHighlights } from '../utils/questMap';
+import { AGENT_CREATURE_META, type MainlineGoal, type QuestStatus, type SideQuest } from '../../types';
+import { getQuestBucket, type QuestBucket } from '../../utils/questMeta';
+import { questHighlights } from '../../utils/questMap';
 import './QuestSwimlane.css';
 
 interface QuestSwimlaneProps {

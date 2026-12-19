@@ -6,7 +6,7 @@ import {
   parseOmpModelsJson,
   buildInvocation,
   listCodexModels,
-} from './agent-adapters.mjs';
+} from '../server/agent-adapters.mjs';
 
 test('sanitizeModelId accepts valid model IDs and rejects unsafe strings', () => {
   assert.equal(sanitizeModelId('gpt-6.2-sol'), 'gpt-6.2-sol');

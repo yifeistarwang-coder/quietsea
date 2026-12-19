@@ -12,8 +12,8 @@ import {
   buildDocumentContext,
   deleteDocumentFiles,
   renderPdfPageImage,
-} from './documents.mjs';
-import { buildMainlinePrompt, parseMainlineOutput } from './agent-adapters.mjs';
+} from '../server/documents.mjs';
+import { buildMainlinePrompt, parseMainlineOutput } from '../server/agent-adapters.mjs';
 
 test('cleanExtractedPageText strips ICLR review margin numbers without breaking prose', () => {
   const raw = [

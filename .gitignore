@@ -6,5 +6,6 @@ data/runtime-logs
 
 # Local runtime state and private memory
 data/
+.playwright-cli/
 .env
 .env.*

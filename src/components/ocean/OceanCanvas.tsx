@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import type { AgentInfo, NoiseState, OceanState, SideQuest } from '../types';
-import { AGENT_CREATURE_META } from '../types';
+import type { AgentInfo, NoiseState, OceanState, SideQuest } from '../../types';
+import { AGENT_CREATURE_META } from '../../types';
 
 interface OceanCanvasProps {
   ocean: OceanState;

@@ -11,9 +11,9 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import type { AgentId, AgentInfo, MainlineGoal, MainlineStep, SideQuest, SuggestedQuest } from '../types';
-import { AGENT_CREATURE_META, TRACK_MECHANISM_META, TRACK_META } from '../types';
-import { questHighlights } from '../utils/questMap';
+import type { AgentId, AgentInfo, MainlineGoal, MainlineStep, SideQuest, SuggestedQuest } from '../../types';
+import { AGENT_CREATURE_META, TRACK_MECHANISM_META, TRACK_META } from '../../types';
+import { questHighlights } from '../../utils/questMap';
 import './ProgressMindmap.css';
 
 export interface ProgressMindmapProps {

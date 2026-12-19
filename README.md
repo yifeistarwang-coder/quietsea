@@ -270,6 +270,32 @@ pnpm run build      # 构建前端到 dist/
 
 需要分别查看日志时，可在两个终端运行 `pnpm run dev:server` 和 `pnpm run dev:client`。Vite 默认将 `/api` 请求转发到 `http://127.0.0.1:4310`。
 
+<details>
+<summary><strong>项目目录结构</strong></summary>
+
+```text
+quietsea/
+├── docs/                  # README 配图与引导图解
+│   └── tour/              # 使用示例分步截图
+├── server/                # 本地 API 服务、Agent 适配、文档解析与记忆调度
+├── src/
+│   ├── audio/             # 海浪白噪音合成
+│   ├── components/
+│   │   ├── agent/         # 主脑对话、引用与回答操作
+│   │   ├── memory/        # 长期记忆、技能库与定时调度界面
+│   │   ├── ocean/         # 海洋生态画布与夜海背景
+│   │   ├── planning/      # 主线计划、进度路线、思维导图与泳道图
+│   │   ├── quest/         # 探索任务与验收抽屉
+│   │   ├── reader/        # PDF / Markdown 精读器
+│   │   └── ui/            # 通用选择器、公式渲染与主题切换
+│   ├── hooks/             # 噪声监测等 React Hooks
+│   ├── styles/            # 全局样式、主题变量与工作区样式
+│   └── utils/             # 支线映射与元数据工具
+└── tests/                 # Node 原生单元测试（pnpm test / node --test）
+```
+
+</details>
+
 <div align="center">
 
 [↑ 返回顶部](#top)　·　[功能导航](#功能详解)　·　[开发与测试](#开发与测试)

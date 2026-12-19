@@ -22,8 +22,8 @@ import {
 } from 'lucide-react';
 import { AnswerActions } from './AnswerActions';
 import { QuoteSelection, UserMessage, withQuote } from './ChatQuote';
-import { MarkdownMath } from './MarkdownMath';
-import { ModelSelect } from './ModelSelect';
+import { MarkdownMath } from '../ui/MarkdownMath';
+import { ModelSelect } from '../ui/ModelSelect';
 import type {
   AgentId,
   AgentInfo,
@@ -33,8 +33,8 @@ import type {
   MainlineGoal,
   PersonalAgentConfig,
   SideQuest,
-} from '../types';
-import { AGENT_CREATURE_META, TRACK_META } from '../types';
+} from '../../types';
+import { AGENT_CREATURE_META, TRACK_META } from '../../types';
 
 interface PersonalAgentModalProps {
   open: boolean;

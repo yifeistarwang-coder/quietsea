@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Cpu, Search, X } from 'lucide-react';
-import type { AgentModelOption } from '../types';
+import type { AgentModelOption } from '../../types';
 import './ModelSelect.css';
 
 interface ModelSelectProps {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Bookmark, BookOpenCheck, Compass, MessageSquare } from 'lucide-react';
-import { AGENT_CREATURE_META, type BotMessage, type SideQuest } from '../types';
-import { MarkdownMath } from './MarkdownMath';
+import { AGENT_CREATURE_META, type BotMessage, type SideQuest } from '../../types';
+import { MarkdownMath } from '../ui/MarkdownMath';
 
 type Action = 'quiz' | 'explore' | 'review' | 'answer';
 

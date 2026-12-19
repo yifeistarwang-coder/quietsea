@@ -18,8 +18,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { MarkdownMath } from './MarkdownMath';
-import type { DocumentMeta, DocumentPage, DocumentSearchHit } from '../types';
+import { MarkdownMath } from '../ui/MarkdownMath';
+import type { DocumentMeta, DocumentPage, DocumentSearchHit } from '../../types';
 import './DocumentReader.css';
 
 interface DocumentReaderProps {
