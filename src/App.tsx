@@ -38,6 +38,7 @@ import { PlanSwitcher } from './components/planning/PlanSwitcher';
 import { CustomSelect } from './components/ui/CustomSelect';
 import { ModelSelect } from './components/ui/ModelSelect';
 import { MarkdownMath } from './components/ui/MarkdownMath';
+import { DesktopDataSection } from './components/ui/DesktopDataSection';
 import { type PresetMainline } from './components/planning/MainlinePanel';
 import { mapQuests } from './utils/questMap';
 import { deriveQuestTitle, getQuestBucket, type QuestBucket } from './utils/questMeta';
@@ -2661,6 +2662,8 @@ export default function App() {
                   ))}
                 </div>
               </div>
+
+              <DesktopDataSection />
 
               <div className="settings-actions">
                 <button type="button" className="ghost-btn-sm" onClick={() => void handleDemoBoost()}>

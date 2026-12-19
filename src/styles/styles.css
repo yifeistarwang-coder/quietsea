@@ -4084,6 +4084,24 @@ select.sc-input::-ms-expand {
   border-top: 1px solid var(--border-subtle);
 }
 
+.desktop-data-card {
+  gap: 8px;
+}
+
+.desktop-data-path {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+  word-break: break-all;
+  line-height: 1.45;
+}
+
+.desktop-data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 /* Daylight Light Mode polish for v2 elements */
 [data-theme="daylight"] .v2-sidebar {
   background: #eaf1f5;

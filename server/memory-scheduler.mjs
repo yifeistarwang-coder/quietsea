@@ -1,12 +1,15 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { runAgentTask, sanitizeModelId } from './agent-adapters.mjs';
 
-export const MEMORY_DIR = join(process.cwd(), 'data', 'memory');
+const DATA_DIR = process.env.QUIETSEA_DATA_DIR
+  ? resolve(process.env.QUIETSEA_DATA_DIR)
+  : join(process.cwd(), 'data');
+export const MEMORY_DIR = join(DATA_DIR, 'memory');
 export const MEMORY_DAILY_DIR = join(MEMORY_DIR, 'daily');
 export const MEMORY_FILE = join(MEMORY_DIR, 'MEMORY.md');
-export const SKILLS_DIR = join(process.cwd(), 'data', 'skills');
+export const SKILLS_DIR = join(DATA_DIR, 'skills');
 
 function localDateKey(ts = Date.now()) {
   const d = new Date(ts);

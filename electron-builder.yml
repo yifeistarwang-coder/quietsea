@@ -1,0 +1,36 @@
+appId: com.quietsea.desktop
+productName: QuietSea
+copyright: Copyright © 2026 QuietSea
+asar: true
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - electron/**/*
+  - package.json
+  - "!electron/assets/*.svg"
+  - "!node_modules/**/*"
+
+extraResources:
+  - from: dist
+    to: dist
+  - from: server
+    to: server
+
+mac:
+  category: public.app-category.productivity
+  icon: build/icon.icns
+  target:
+    - target: dmg
+      arch:
+        - arm64
+    - target: dir
+      arch:
+        - arm64
+  identity: null
+  extendInfo:
+    CFBundleDisplayName: 静界 QuietSea
+    CFBundleName: QuietSea
+    NSMicrophoneUsageDescription: 静界 QuietSea 仅在本地实时检测环境音量以驱动海洋生态互动，不会录制或上传任何音频。

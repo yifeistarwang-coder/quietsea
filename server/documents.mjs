@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { basename, extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 
@@ -8,7 +8,10 @@ const execFileAsync = promisify(execFile);
 
 export const MAX_UPLOAD_BYTES = 35 * 1024 * 1024; // 35 MB
 
-export const DOCUMENTS_DIR = join(process.cwd(), 'data', 'documents');
+const DATA_DIR = process.env.QUIETSEA_DATA_DIR
+  ? resolve(process.env.QUIETSEA_DATA_DIR)
+  : join(process.cwd(), 'data');
+export const DOCUMENTS_DIR = join(DATA_DIR, 'documents');
 
 const MIME_BY_EXT = {
   '.pdf': 'application/pdf',

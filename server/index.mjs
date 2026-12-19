@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { actionQuestion, buildQuizPrompt, parseQuiz } from './answer-actions.mjs';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import {
@@ -21,7 +21,7 @@ import {
   retrieveWeakConcepts,
   pickAutoAgent,
 } from './agent-adapters.mjs';
-import { loadState, saveState, evaluateUnlocks } from './state-store.mjs';
+import { DATA_DIR, loadState, saveState, evaluateUnlocks } from './state-store.mjs';
 import { createSeedState, PRESET_MAINLINES } from './seed-data.mjs';
 import {
   computeNextRunAt,
@@ -50,8 +50,12 @@ import {
 const quizJobs = new Set();
 const PORT = Number(process.env.PORT || 4310);
 const HOST = process.env.HOST || '127.0.0.1';
-const DIST_DIR = join(process.cwd(), 'dist');
-const DEFAULT_CWD = process.cwd();
+const DIST_DIR = process.env.QUIETSEA_DIST_DIR
+  ? resolve(process.env.QUIETSEA_DIST_DIR)
+  : join(process.cwd(), 'dist');
+const DEFAULT_CWD = process.env.QUIETSEA_DEFAULT_CWD
+  ? resolve(process.env.QUIETSEA_DEFAULT_CWD)
+  : process.cwd();
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -459,7 +463,7 @@ async function handleApi(req, res, url) {
   const method = req.method || 'GET';
 
   if (method === 'GET' && path === '/api/health') {
-    return sendJson(res, 200, { ok: true, time: Date.now() });
+    return sendJson(res, 200, { ok: true, time: Date.now(), dataDir: DATA_DIR });
   }
 
   if (method === 'GET' && path === '/api/stream') {
@@ -2149,9 +2153,49 @@ if (process.argv.includes('--dev')) {
   });
 }
 
+let stopDailyScheduler = null;
+let shuttingDown = false;
+
+function shutdownServer(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  try {
+    stopDailyScheduler?.();
+  } catch {}
+  for (const ctrl of activeControllers.values()) {
+    try {
+      ctrl.abort();
+    } catch {}
+  }
+  activeControllers.clear();
+  for (const res of sseClients) {
+    try {
+      res.end();
+    } catch {}
+  }
+  sseClients.clear();
+  try {
+    viteProc?.kill();
+  } catch {}
+  try {
+    saveState(state);
+  } catch (err) {
+    console.error(`[QuietSea] saveState during ${signal} failed:`, err?.message);
+  }
+  const forceTimer = setTimeout(() => process.exit(0), 2000);
+  forceTimer.unref?.();
+  server.close(() => {
+    clearTimeout(forceTimer);
+    process.exit(0);
+  });
+}
+
+process.on('SIGTERM', () => shutdownServer('SIGTERM'));
+process.on('SIGINT', () => shutdownServer('SIGINT'));
+
 server.listen(PORT, HOST, async () => {
   cachedAgents = attachSelectedModels(await detectAgents(getActiveCounts()));
-  startDailyScheduler({
+  stopDailyScheduler = startDailyScheduler({
     state,
     cwd: DEFAULT_CWD,
     detectAgents: () => detectAgents(getActiveCounts()),
@@ -2162,6 +2206,7 @@ server.listen(PORT, HOST, async () => {
     .map((a) => `${a.emoji} ${a.id}:${a.available ? `${a.version || 'ok'}(${a.models?.length || 0}m)` : 'missing'}`)
     .join(' | ');
   console.log(`\n🌊 QuietSea 静界服务已启动 → http://${HOST}:${PORT}`);
+  console.log(`   数据目录: ${DATA_DIR}`);
   console.log(`   已探测本地 Agent: ${summary}`);
   console.log(`   ⏰ 每日 Memory & Skills 定时更新: ${state.automation.enabled ? state.automation.dailyTime : '已关闭'} (${state.automation.agent})\n`);
 });

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b2238"/>
+      <stop offset="46%" stop-color="#114b6a"/>
+      <stop offset="100%" stop-color="#0d2f49"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="68%" cy="31%" r="42%">
+      <stop offset="0%" stop-color="#fff2bd" stop-opacity="0.72"/>
+      <stop offset="42%" stop-color="#ffdca0" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#ffdca0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff7d1"/>
+      <stop offset="100%" stop-color="#ffd18a"/>
+    </linearGradient>
+    <linearGradient id="wave1" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#7ef2e2"/>
+      <stop offset="52%" stop-color="#48c9c9"/>
+      <stop offset="100%" stop-color="#2ea2c2"/>
+    </linearGradient>
+    <linearGradient id="wave2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1ea0b8"/>
+      <stop offset="55%" stop-color="#1781a0"/>
+      <stop offset="100%" stop-color="#0f5f7f"/>
+    </linearGradient>
+    <linearGradient id="wave3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d4e6d"/>
+      <stop offset="100%" stop-color="#08243b"/>
+    </linearGradient>
+    <linearGradient id="sail" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dcf6f8"/>
+    </linearGradient>
+    <clipPath id="squircle">
+      <rect x="82" y="82" width="860" height="860" rx="196"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <!-- Sky / Deep ocean backdrop -->
+    <rect x="82" y="82" width="860" height="860" fill="url(#bg)"/>
+    <rect x="82" y="82" width="860" height="860" fill="url(#glow)"/>
+
+    <!-- Subtle stars -->
+    <g fill="#e6f7ff">
+      <circle cx="238" cy="240" r="6" opacity="0.72"/>
+      <circle cx="348" cy="196" r="4" opacity="0.52"/>
+      <circle cx="520" cy="212" r="5" opacity="0.58"/>
+      <circle cx="288" cy="340" r="3.5" opacity="0.45"/>
+      <circle cx="445" cy="296" r="4" opacity="0.4"/>
+      <circle cx="818" cy="222" r="4.5" opacity="0.5"/>
+    </g>
+
+    <!-- Moon / Dawn sun -->
+    <circle cx="696" cy="322" r="118" fill="#fff3c7" opacity="0.18"/>
+    <circle cx="696" cy="322" r="82" fill="url(#sun)"/>
+
+    <!-- Distant calm horizon shimmer -->
+    <rect x="82" y="514" width="860" height="428" fill="#186f90" opacity="0.55"/>
+    <g fill="#fff5cf" opacity="0.62">
+      <rect x="614" y="534" width="164" height="10" rx="5"/>
+      <rect x="638" y="556" width="116" height="8" rx="4" opacity="0.75"/>
+      <rect x="662" y="576" width="68" height="7" rx="3.5" opacity="0.55"/>
+    </g>
+
+    <!-- Minimal sailboat symbol -->
+    <g transform="translate(466, 360)">
+      <path d="M0 10 V190" stroke="#e9fbff" stroke-width="10" stroke-linecap="round"/>
+      <path d="M-2 10 L-56 30 L-2 44 Z" fill="#ff9d76"/>
+      <path d="M-12 46 C-62 96, -86 142, -98 182 L-12 174 Z" fill="url(#sail)" opacity="0.96"/>
+      <path d="M12 22 C66 74, 92 126, 102 178 L12 172 Z" fill="url(#sail)" opacity="0.92"/>
+      <path d="M-112 192 H112 L78 226 H-78 Z" fill="#0d4f6e"/>
+      <path d="M-112 192 H112 L102 204 H-102 Z" fill="#64e1ce"/>
+    </g>
+
+    <!-- Layered QuietSea waves -->
+    <path d="M82 608 C240 546, 392 678, 588 614 C744 562, 846 616, 942 586 V942 H82 Z" fill="url(#wave1)"/>
+    <path d="M82 612 C240 552, 392 682, 588 618 C744 568, 846 620, 942 590" fill="none" stroke="#e4ffff" stroke-width="8" stroke-linecap="round" opacity="0.72"/>
+
+    <path d="M82 708 C264 646, 444 762, 650 698 C790 654, 870 706, 942 682 V942 H82 Z" fill="url(#wave2)"/>
+    <path d="M82 710 C264 650, 444 764, 650 700" fill="none" stroke="#9ef5f0" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+
+    <path d="M82 800 C252 752, 434 850, 628 794 C780 750, 868 798, 942 778 V942 H82 Z" fill="url(#wave3)"/>
+
+    <!-- Inner subtle rim highlight -->
+    <rect x="82" y="82" width="860" height="860" rx="196" fill="none" stroke="#a6eeff" stroke-opacity="0.22" stroke-width="4"/>
+  </g>
+</svg>

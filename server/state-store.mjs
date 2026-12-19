@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import {
   createSeedState,
   createDefaultMemories,
@@ -9,8 +9,10 @@ import {
   createDefaultBotMessages,
 } from './seed-data.mjs';
 
-const DATA_DIR = join(process.cwd(), 'data');
-const STATE_FILE = join(DATA_DIR, 'state.json');
+export const DATA_DIR = process.env.QUIETSEA_DATA_DIR
+  ? resolve(process.env.QUIETSEA_DATA_DIR)
+  : join(process.cwd(), 'data');
+export const STATE_FILE = join(DATA_DIR, 'state.json');
 
 function migrateState(parsed, defaultCwd) {
   // Backfill track on older mainlines
